@@ -374,7 +374,11 @@ details.dish .ings { padding: 0 0 10px 44px; display: grid; grid-template-column
 .j-origin { display: inline-flex; gap: 2px; margin-left: 6px; background: #F3E6D4; border-radius: 999px; padding: 2px; vertical-align: middle; }
 .j-origin button { border: 0; background: none; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 2px 8px; cursor: pointer; color: var(--muted); }
 .j-origin button.on { background: var(--card); color: var(--ink); }
-.j-extras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.j-extras-h { font-weight: 800; margin-top: 12px; }
+.j-bar .k1, .j-legend .k1 { background: #B98BEA; }
+.j-bar .k2, .j-legend .k2 { background: #F2CB63; }
+.j-bar .k3, .j-legend .k3 { background: #D9C8B4; }
+.j-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 6px; }
 .j-extras label { display: grid; gap: 2px; }
 .j-extras input { border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; width: 100%; background: var(--card); }
 .j-save { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); background: var(--card); }
