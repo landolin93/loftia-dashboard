@@ -406,7 +406,10 @@ function statsView() {
   for (const f of fr) names.set(f.name, (names.get(f.name) || 0) + f.qty);
   const locChips = ['All', ...Object.keys(SOURCES)].map((l) => chip('j-statloc', l, l, J.statLoc === l)).join('');
   const act = ACTIVITIES.map((a) => [a, all.filter((e) => e.source === a)]).filter(([, es]) => es.length);
-  const ur = (label, es) => { const f = flat(es), e2 = sum(es.map((x) => x.energy || 0)); return [A.esc(label), es.length, e2, total(f), pct(es.filter(entryHasChest).length, es.length), pct(es.filter((x) => total(x.fragments || []) > 0).length, es.length), ratio(total(f), e2)]; };
+  // urbex: only fragments from chests opened on the run count
+  const chestFrags = (es) => es.flatMap(chestsOf).flatMap((c) => c.fragments);
+  const ur = (label, es) => { const e2 = sum(es.map((x) => x.energy || 0)), nc = es.flatMap(chestsOf).length;
+    return [A.esc(label), es.length, nc, pct(es.filter(entryHasChest).length, es.length), ratio(total(chestFrags(es)), e2)]; };
   return `<div class="chips wrap" style="margin-bottom:10px">${locChips}</div>
     <div class="stats">${stat('Fragments', A.fmt(n), `${names.size} different`)}${stat('Entries', all.length, `${all.filter(entryHasChest).length} with a chest`)}${stat('3★ share', pct(c[2], n), `${c[2]} three-star`)}${stat('Per entry', ratio(n, all.length), 'fragments on average')}</div>
     <div class="card"><h3 class="cardtitle">Rarity by activity</h3><div class="j-legend tiny"><span class="s1"></span>1★ <span class="s2"></span>2★ <span class="s3"></span>3★</div>
@@ -417,9 +420,10 @@ function statsView() {
     }).filter((r) => r[1]))}
     ${table(['Where chests came from', 'Purple', 'Gold'], ACTIVITIES.map((a2) => [`${EMOJI[a2]} ${a2}`, all.filter((e) => e.source === a2).flatMap(chestsOf).filter((c) => c.color === 'Purple').length, all.filter((e) => e.source === a2).flatMap(chestsOf).filter((c) => c.color === 'Gold').length]).filter((r) => r[1] || r[2]))}
     <p class="tiny muted">Only fragments that came out of a chest count here \u2013 including chests found on urbex runs.</p></div>
-    ${u.length ? `<div class="card"><h3 class="cardtitle">Urbex</h3><div class="stats">${stat('Runs', u.length)}${stat('Energy', en)}${stat('Per energy', ratio(total(uf), en), 'fragments')}${stat('Found something', pct(u.filter((e) => total(e.fragments || []) > 0).length, u.length))}</div>
-      ${table(['Area', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], AREAS.map((a) => ur(a, u.filter((e) => e.area === a))).filter((r) => r[1]))}
-      ${table(['Energy', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], ENERGY.map((x) => ur(`⚡${x}`, u.filter((e) => e.energy === x))).filter((r) => r[1]))}</div>` : ''}
+    ${u.length ? `<div class="card"><h3 class="cardtitle">Urbex</h3><div class="stats">${stat('Runs', u.length)}${stat('Energy', en)}${stat('Chest rate', pct(u.filter(entryHasChest).length, u.length), `${u.flatMap(chestsOf).length} chests opened`)}${stat('Per energy', ratio(total(chestFrags(u)), en), 'chest fragments')}</div>
+      ${table(['Area', 'Runs', 'Chests', 'Chest rate', 'Per energy'], AREAS.map((a) => ur(a, u.filter((e) => e.area === a))).filter((r) => r[1]))}
+      ${table(['Energy', 'Runs', 'Chests', 'Chest rate', 'Per energy'], ENERGY.map((x) => ur(`\u26a1${x}`, u.filter((e) => e.energy === x))).filter((r) => r[1]))}
+      <p class="tiny muted">Counts only fragments from chests opened on the run. Per energy = chest fragments per energy spent.</p></div>` : ''}
     ${huntCard(all)}
     ${adv.length ? `<div class="card"><h3 class="cardtitle">Adventures</h3>${table(['Reward', 'Total', 'Per adventure'], [['Fragments', total(flat(adv)), ratio(total(flat(adv)), adv.length)], ...EXTRAS.map((x) => { const v = sum(adv.map((e) => e.extras?.[x] || 0)); return [x, v, ratio(v, adv.length)]; })])}</div>` : ''}`;
 }
