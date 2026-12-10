@@ -13,7 +13,13 @@ const ACTIVITIES = ['Daily Chest', 'Treasure Hunt', 'Adventure', 'Community Gard
 const AREAS = ['Residential', 'Office', 'Underground'];
 const ENERGY = [2, 5, 10];
 const EXTRAS = ['Dew', 'Skill Points', 'Chest Keys', 'Blooms'];
-const LOC_ICON = { 'Loftia City': 'Golden Chest Key', 'Hanging Gardens': 'Rattan', Gridfall: 'Old Computer', 'Home Neighborhood': 'Cozy Bed' };
+const EMOJI = {
+  'Loftia City': '\ud83c\udfd9\ufe0f', 'Hanging Gardens': '\ud83c\udf3f', Gridfall: '\ud83c\udfda\ufe0f', 'Home Neighborhood': '\ud83c\udfe1',
+  'Daily Chest': '\ud83c\udf81', 'Treasure Hunt': '\ud83d\uddfa\ufe0f', Adventure: '\ud83e\udded', 'Community Garden': '\ud83c\udf3b', Urbex: '\ud83d\udd26',
+  None: '\u2796', Purple: '\ud83d\udfea', Gold: '\ud83d\udfe8', Mixed: '\ud83c\udfb2',
+  Residential: '\ud83c\udfe0', Office: '\ud83c\udfe2', Underground: '\ud83d\ude87',
+};
+const em = (k) => (EMOJI[k] ? `<span class="j-em" aria-hidden="true">${EMOJI[k]}</span>` : '');
 // Star rarity of clothing pieces, from your original drop journal
 const STARS = {};
 [[1, 'Carimbo Flowers|Carimbo Top|Carimbo Skirt|Carimbo Anklet|Dark Academia Coat|Dark Academia Trousers|Dark Academia Shoes|Dashing Hat|Dashing Coat|Dashing Trousers|Dashing Shoes|Emo Jacket|Emo Skinny Jeans|Emo Boots|Explorer Hat|Explorer Shirt|Explorer Pants|Explorer Shoes|Firefly Bow|Firefly Dress|Firefly Shoes|Hip-Hop Top|Hip-Hop Pants|Hip-Hop Shoes|Meadow Bow|Meadow Blouse|Meadow Skirt|Meadow Shoes|Platypus Hat|Platypus Jacket|Platypus Pants|Platypus Shoes|Ranger Headpiece|Ranger Dress|Ranger Boots|Scout Goggles|Scout Shirt|Scout Pants|Scout Shoes|Wolf Vest|Wolf Pants|Wolf Slides|Zoot Hat|Zoot Jacket|Zoot Trousers|Zoot Shoes'],
@@ -39,7 +45,7 @@ let A = null;   // helpers from app.js
 const UI_KEY = 'loftia-journal-ui', LOCAL_KEY = 'loftia-journal-local';
 const J = {
   entries: [], loaded: false, loading: null, remote: null, pending: false,
-  tab: 'log', q: '', editing: null, last: null, addToBag: true, statLoc: 'All',
+  tab: 'log', q: '', bucket: 'Direct', editing: null, last: null, addToBag: true, statLoc: 'All',
   draft: null,
 };
 function freshDraft(prev = {}) {
@@ -189,13 +195,16 @@ function logView() {
   const d = J.draft, src = SOURCES[d.loc], chests = chestChoices(d.source);
   const row = (label, html) => `<div class="j-row"><span class="j-lbl">${label}</span><div class="chips wrap">${html}</div></div>`;
   return `<div class="card j-ctx">
-      ${row('Where', Object.keys(SOURCES).map((l) => chip('j-loc', l, `${A.icon(LOC_ICON[l], 18)} ${l}`, d.loc === l)).join(''))}
-      ${row('Activity', src.map((s) => chip('j-src', s, s, d.source === s)).join(''))}
-      ${chests.length > 1 ? row('Chest', chests.map((c) => chip('j-chest', c, `${c === 'Purple' ? '🟪 ' : c === 'Gold' ? '🟨 ' : ''}${c}`, d.chest === c)).join('')
+      ${row('Where', Object.keys(SOURCES).map((l) => chip('j-loc', l, `${em(l)}${l}`, d.loc === l)).join(''))}
+      ${row('Activity', src.map((s) => chip('j-src', s, `${em(s)}${s}`, d.source === s)).join(''))}
+      ${chests.length > 1 ? row('Chest', chests.map((c) => chip('j-chest', c, `${em(c)}${c === 'None' ? 'No chest' : c}`, d.chest === c)).join('')
         + (hasChest(d) ? `<input id="j-category" class="j-cat" placeholder="Category (optional)" value="${A.esc(d.category)}" aria-label="Chest category">` : '')) : ''}
-      ${d.source === 'Urbex' ? row('Area', AREAS.map((a) => chip('j-area', a, a, d.area === a)).join('')) + row('Energy', ENERGY.map((n) => chip('j-energy', n, `⚡${n}`, d.energy === n)).join('')) : ''}
+      ${d.source === 'Urbex' ? row('Area', AREAS.map((a) => chip('j-area', a, `${em(a)}${a}`, d.area === a)).join('')) + row('Energy', ENERGY.map((n) => chip('j-energy', n, `⚡${n}`, d.energy === n)).join('')) : ''}
     </div>
-    <div class="card"><label class="search j-search"><span aria-hidden="true">⌕</span>
+    <div class="card">${perRowOrigin() ? `<div class="j-bucket"><span class="j-lbl">Adding to</span><div class="seg small-seg" role="radiogroup">
+        <button role="radio" aria-checked="${J.bucket === 'Direct'}" class="${J.bucket === 'Direct' ? 'on' : ''}" data-act="j-bucket" data-v="Direct">${EMOJI.Urbex} Found in the run</button>
+        <button role="radio" aria-checked="${J.bucket === 'Chest'}" class="${J.bucket === 'Chest' ? 'on' : ''}" data-act="j-bucket" data-v="Chest">${EMOJI[d.chest]} From the ${d.chest} chest</button></div></div>` : ''}
+      <label class="search j-search"><span aria-hidden="true">⌕</span>
         <input id="j-q" type="search" placeholder="Type what you found – e.g. “emo jac 3”" autocomplete="off" enterkeyhint="done" aria-label="Find a fragment" value="${A.esc(J.q)}">
         <button class="x" data-act="j-clear" aria-label="Clear">✕</button></label>
       <div class="tiny muted" style="margin:6px 2px 8px">Tap a tile to add one, tap again for more. Enter adds the top match; a number sets how many.</div>
@@ -207,12 +216,13 @@ function drawResults() {
   if (!el) return;
   const max = matchMedia('(max-width: 640px)').matches ? 8 : 12;
   const list = (J.q.trim() ? search(J.q.replace(/\b\d+\b/g, '')) : suggestions()).slice(0, max);
-  const inDraft = new Map(J.draft.frags.map((f) => [f.name, f.qty]));
+  const inDraft = new Map();
+  for (const f of J.draft.frags) if (!perRowOrigin() || bucketOf(f) === J.bucket) inDraft.set(f.name, (inDraft.get(f.name) || 0) + f.qty);
   const head = J.q.trim() ? (list.length ? '' : '<div class="small muted">No fragment matches – press Enter to add it as typed.</div>')
     : (list.length ? `<div class="tiny muted" style="font-weight:800;margin-bottom:6px">Often found here</div>` : '<div class="small muted">Start typing to find a fragment.</div>');
   el.innerHTML = head + `<div class="inv-grid sm j-results">${list.map((c, i) => {
     const n = inDraft.get(c.name) || 0, k = keyOf(c.name), have = A.S.model.get(k), p = A.S.model.pieceOf.get(pieceName(c.name));
-    return A.tile({ k, name: pieceName(c.name), caption: c.name, count: n ? `+${n}` : '', act: 'j-add', extra: `data-v="${A.esc(c.name)}"`,
+    return A.tile({ noRar: true, k, name: pieceName(c.name), caption: c.name, count: n ? `+${n}` : '', act: 'j-add', extra: `data-v="${A.esc(c.name)}"`,
       badge: STAR_TXT[c.stars], badgeCls: c.stars === 3 ? 'orange' : c.stars === 2 ? 'lav' : 'blue', picked: n > 0 || (i === 0 && !!J.q.trim()),
       sub: p ? `have ${have}/${p.qty}` : (have ? `have ${have}` : ''), gold: A.S.model.pieceComplete(pieceName(c.name)) });
   }).join('')}</div>`;
@@ -221,13 +231,20 @@ function drawDraft() {
   const el = document.getElementById('j-draft');
   if (!el) return;
   const d = J.draft, n = total(d.frags), origin = perRowOrigin();
-  const rows = d.frags.map((f, i) => `<div class="j-frag">${A.icon(pieceName(f.name), 32, 'Wardrobe')}
+  const rowHtml = (f, i) => `<div class="j-frag">${A.icon(pieceName(f.name), 32, 'Wardrobe')}
       <span class="grow"><b>${A.esc(f.name)}</b> <span class="tiny" style="color:#B58A1B">${STAR_TXT[starsOf(f.name)]}</span>
-        ${origin ? `<span class="j-origin">${['Unknown', 'Direct', 'Chest'].map((o) => `<button class="${f.origin === o ? 'on' : ''}" data-act="j-origin" data-i="${i}" data-v="${o}">${o}</button>`).join('')}</span>` : ''}</span>
+        ${origin ? `<button class="linkish tiny j-move" data-act="j-move" data-i="${i}">${bucketOf(f) === 'Chest' ? '← move to found in the run' : '→ move to the chest'}</button>` : ''}</span>
       <span class="stepper"><button class="btn" data-act="j-qty" data-i="${i}" data-d="-1" aria-label="One fewer">−</button>
         <input class="j-qty" id="j-qty-${i}" data-i="${i}" type="number" inputmode="numeric" min="1" value="${f.qty}" aria-label="How many ${A.esc(f.name)}">
         <button class="btn" data-act="j-qty" data-i="${i}" data-d="1" aria-label="One more">+</button></span>
-      <button class="x-mini" data-act="j-del" data-i="${i}" aria-label="Remove ${A.esc(f.name)}">✕</button></div>`).join('');
+      <button class="x-mini" data-act="j-del" data-i="${i}" aria-label="Remove ${A.esc(f.name)}">✕</button></div>`;
+  const idx = d.frags.map((f, i) => [f, i]);
+  let rows;
+  if (origin) {
+    const run = idx.filter(([f]) => bucketOf(f) === 'Direct'), box = idx.filter(([f]) => bucketOf(f) === 'Chest');
+    const grp = (title, list) => `<div class="j-group"><div class="j-group-h">${title} <span class="tiny muted">${A.plural(total(list.map(([f]) => f)), 'fragment')}</span></div>${list.map(([f, i]) => rowHtml(f, i)).join('') || '<div class="tiny muted" style="padding:6px 0">None yet</div>'}</div>`;
+    rows = d.frags.length ? grp(`${EMOJI.Urbex} Found in the run`, run) + grp(`${EMOJI[d.chest]} From the ${d.chest} chest`, box) : '';
+  } else rows = idx.map(([f, i]) => rowHtml(f, i)).join('');
   const extras = d.source === 'Adventure' ? `<div class="j-extras">${EXTRAS.map((x) => `<label><span class="tiny muted">${x}</span><input id="j-x-${x.replace(/\s/g, '')}" data-x="${x}" class="j-extra" type="number" inputmode="numeric" min="0" value="${d.extras[x] || 0}"></label>`).join('')}</div>` : '';
   const canSave = n > 0 || d.source === 'Urbex' || d.source === 'Adventure';
   const last = J.last ? `<div class="tiny muted" style="margin-top:8px">Saved ${A.esc(J.last.label)}. <button class="linkish tiny" data-act="j-undo">Undo</button></div>` : '';
@@ -239,9 +256,11 @@ function drawDraft() {
       <button class="btn primary" data-act="j-save" ${canSave ? '' : 'disabled'}>${J.editing ? 'Save changes' : `Save reward${n ? ` (${n})` : ''}`}</button></div>${last}`;
 }
 
+const bucketOf = (f) => (f.origin === 'Chest' ? 'Chest' : 'Direct');
 function addFrag(name, qty = 1) {
-  const d = J.draft, f = d.frags.find((x) => x.name === name);
-  if (f) f.qty += qty; else d.frags.push({ name, qty, origin: 'Unknown' });
+  const d = J.draft, origin = perRowOrigin() ? J.bucket : 'Direct';
+  const f = d.frags.find((x) => x.name === name && (!perRowOrigin() || bucketOf(x) === origin));
+  if (f) f.qty += qty; else d.frags.push({ name, qty, origin });
 }
 function quickAdd() {
   const raw = J.q.trim();
@@ -264,7 +283,7 @@ async function save() {
   const d = J.draft;
   const frags = d.frags.filter((f) => f.qty > 0).map((f) => ({
     rarity: starsOf(f.name), name: f.name, qty: Math.round(f.qty),
-    origin: perRowOrigin() ? f.origin : d.chest === 'None' ? 'Direct' : d.chest === 'Mixed' ? 'Unknown' : 'Chest',
+    origin: perRowOrigin() ? (f.origin === 'Chest' ? 'Chest' : f.origin === 'Unknown' ? 'Unknown' : 'Direct') : d.chest === 'None' ? 'Direct' : d.chest === 'Mixed' ? 'Unknown' : 'Chest',
   }));
   if (!frags.length && !['Urbex', 'Adventure'].includes(d.source)) return A.toast('Add a fragment first', '!');
   const old = J.editing ? J.entries.find((e) => e.id === J.editing) : null;
@@ -343,30 +362,20 @@ function statsView() {
   const locChips = ['All', ...Object.keys(SOURCES)].map((l) => chip('j-statloc', l, l, J.statLoc === l)).join('');
   const act = ACTIVITIES.map((a) => [a, all.filter((e) => e.source === a)]).filter(([, es]) => es.length);
   const ur = (label, es) => { const f = flat(es), e2 = sum(es.map((x) => x.energy || 0)); return [A.esc(label), es.length, e2, total(f), pct(es.filter(hasChest).length, es.length), pct(es.filter((x) => total(x.fragments || []) > 0).length, es.length), ratio(total(f), e2)]; };
-  let t = 0;
-  const pts = J.entries.map((e) => (t += total(e.fragments || [])));
-  const max = Math.max(1, t), W = 700, step = W / Math.max(1, pts.length - 1);
-  const trend = pts.length > 1 ? `<svg class="j-trend" viewBox="0 0 740 170" role="img" aria-label="Fragments collected over time"><path d="M30 10 V140 H730" stroke="var(--line)" fill="none"/>
-    <polyline fill="none" stroke="var(--orange)" stroke-width="3" points="${pts.map((v, i) => `${30 + i * step},${140 - (v / max) * 125}`).join(' ')}"/>
-    ${pts.map((v, i) => `<circle cx="${30 + i * step}" cy="${140 - (v / max) * 125}" r="4" fill="var(--orange)"><title>${v}</title></circle>`).join('')}
-    <text x="34" y="16" font-size="13" fill="currentColor">${max}</text><text x="30" y="162" font-size="12" fill="currentColor">First entry</text><text x="680" y="162" font-size="12" fill="currentColor">Latest</text></svg>` : '';
   return `<div class="chips wrap" style="margin-bottom:10px">${locChips}</div>
     <div class="stats">${stat('Fragments', A.fmt(n), `${names.size} different`)}${stat('Entries', all.length, `${all.filter(hasChest).length} with a chest`)}${stat('3★ share', pct(c[2], n), `${c[2]} three-star`)}${stat('Per entry', ratio(n, all.length), 'fragments on average')}</div>
     <div class="card"><h3 class="cardtitle">Rarity by activity</h3><div class="j-legend tiny"><span class="s1"></span>1★ <span class="s2"></span>2★ <span class="s3"></span>3★</div>
       ${bar('Everything', c)}${act.map(([a, es]) => bar(a, counts(flat(es)), `${A.plural(es.length, 'entry', 'entries')} · ${ratio(total(flat(es)), es.length)} per entry`)).join('')}</div>
-    <div class="card"><h3 class="cardtitle">Chests</h3>${table(['Chest', 'Opened', 'Fragments', '1★', '2★', '3★', 'Per chest'], ['Purple', 'Gold'].map((col) => {
+    <div class="card"><h3 class="cardtitle">Chests</h3>${table(['Chest', 'Opened', 'Frags', '1\u2605', '2\u2605', '3\u2605', 'Avg'], ['Purple', 'Gold'].map((col) => {
       const es = all.filter((e) => e.chest === col), f = flat(es).filter((x) => x.origin === 'Chest'), v = counts(f);
-      return [col, es.length, total(f), ...v.map((x) => pct(x, total(f))), ratio(total(f), es.length)];
-    }).filter((r) => r[1]))}<p class="tiny muted">Only fragments that came out of the chest count here.</p></div>
+      return [`${EMOJI[col]} ${col}`, es.length, total(f), ...v.map((x) => pct(x, total(f))), ratio(total(f), es.length)];
+    }).filter((r) => r[1]))}
+    ${table(['Where chests came from', 'Purple', 'Gold'], ACTIVITIES.map((a2) => [`${EMOJI[a2]} ${a2}`, all.filter((e) => e.source === a2 && e.chest === 'Purple').length, all.filter((e) => e.source === a2 && e.chest === 'Gold').length]).filter((r) => r[1] || r[2]))}
+    <p class="tiny muted">Only fragments that came out of a chest count here \u2013 including chests found on urbex runs.</p></div>
     ${u.length ? `<div class="card"><h3 class="cardtitle">Urbex</h3><div class="stats">${stat('Runs', u.length)}${stat('Energy', en)}${stat('Per energy', ratio(total(uf), en), 'fragments')}${stat('Found something', pct(u.filter((e) => total(e.fragments || []) > 0).length, u.length))}</div>
       ${table(['Area', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], AREAS.map((a) => ur(a, u.filter((e) => e.area === a))).filter((r) => r[1]))}
       ${table(['Energy', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], ENERGY.map((x) => ur(`⚡${x}`, u.filter((e) => e.energy === x))).filter((r) => r[1]))}</div>` : ''}
-    ${adv.length ? `<div class="card"><h3 class="cardtitle">Adventures</h3>${table(['Reward', 'Total', 'Per adventure'], [['Fragments', total(flat(adv)), ratio(total(flat(adv)), adv.length)], ...EXTRAS.map((x) => { const v = sum(adv.map((e) => e.extras?.[x] || 0)); return [x, v, ratio(v, adv.length)]; })])}</div>` : ''}
-    <div class="card"><h3 class="cardtitle">Fragments found</h3><div class="inv-grid sm">${[...names].sort((a, b) => b[1] - a[1]).map(([nm, q]) => {
-      const k = keyOf(nm), p = A.S.model.pieceOf.get(pieceName(nm));
-      return A.tile({ k, name: pieceName(nm), caption: nm, count: `×${q}`, badge: STAR_TXT[starsOf(nm)], badgeCls: starsOf(nm) === 3 ? 'orange' : starsOf(nm) === 2 ? 'lav' : 'blue', sub: `${pct(q, n)} of all${p ? ` · have ${A.S.model.get(k)}/${p.qty}` : ''}`, gold: A.S.model.pieceComplete(pieceName(nm)) });
-    }).join('')}</div></div>
-    ${trend ? `<div class="card"><h3 class="cardtitle">Collected over time</h3>${trend}</div>` : ''}`;
+    ${adv.length ? `<div class="card"><h3 class="cardtitle">Adventures</h3>${table(['Reward', 'Total', 'Per adventure'], [['Fragments', total(flat(adv)), ratio(total(flat(adv)), adv.length)], ...EXTRAS.map((x) => { const v = sum(adv.map((e) => e.extras?.[x] || 0)); return [x, v, ratio(v, adv.length)]; })])}</div>` : ''}`;
 }
 function historyView() {
   if (!J.entries.length) return '<div class="card empty-card"><b>No entries yet</b><p class="small muted">Log a reward, or import your old journal (Import, top right).</p></div>';
@@ -432,13 +441,16 @@ export async function act(name, d, el) {
     case 'j-tab': J.tab = d.v; A.refresh(); break;
     case 'j-loc': dr.loc = d.v; if (!SOURCES[dr.loc].includes(dr.source)) dr.source = SOURCES[dr.loc][0]; if (!chestChoices(dr.source).includes(dr.chest)) dr.chest = chestChoices(dr.source)[0]; ctx(); break;
     case 'j-src': dr.source = d.v; if (!chestChoices(dr.source).includes(dr.chest)) dr.chest = chestChoices(dr.source)[0]; ctx(); break;
-    case 'j-chest': dr.chest = d.v; ctx(); break;
+    case 'j-chest': dr.chest = d.v; if (!hasChest(dr)) J.bucket = 'Direct'; ctx(); break;
     case 'j-area': dr.area = d.v; ctx(); break;
     case 'j-energy': dr.energy = Number(d.v); ctx(); break;
     case 'j-add': addFrag(d.v); drawResults(); drawDraft(); break;
     case 'j-qty': { const f = dr.frags[Number(d.i)]; f.qty = Math.max(0, f.qty + Number(d.d)); if (!f.qty) dr.frags.splice(Number(d.i), 1); drawResults(); drawDraft(); break; }
     case 'j-del': dr.frags.splice(Number(d.i), 1); drawResults(); drawDraft(); break;
-    case 'j-origin': dr.frags[Number(d.i)].origin = d.v; drawDraft(); break;
+    case 'j-bucket': J.bucket = d.v; ctx(); break;
+    case 'j-move': { const f = dr.frags[Number(d.i)]; f.origin = bucketOf(f) === 'Chest' ? 'Direct' : 'Chest';
+      const twin = dr.frags.find((x) => x !== f && x.name === f.name && bucketOf(x) === bucketOf(f)); if (twin) { twin.qty += f.qty; dr.frags.splice(dr.frags.indexOf(f), 1); }
+      drawResults(); drawDraft(); break; }
     case 'j-clear': J.q = ''; { const i = document.getElementById('j-q'); i.value = ''; i.focus(); } drawResults(); break;
     case 'j-save': await save(); break;
     case 'j-undo': await undoLast(); break;

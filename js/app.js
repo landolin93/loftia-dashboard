@@ -84,8 +84,8 @@ function rarityOf(name) { return S.model.rarity(name); }
 function rarityTag(r) { return r ? `<span class="tag ${RARITY_TAG[r] || ''}">${esc(r)}</span>` : ''; }
 
 /** One in-game style tile. Tapping it opens the item pop-up. */
-function tile({ k, name = nameOfKey(k), group = groupOfKey(k), count, suffix = '', caption = name, sub = '', badge = '', badgeCls = '', dim = false, act = 'open', extra = '', picked = false, gold = false }) {
-  const st = RARITY_STARS[rarityOf(name)];
+function tile({ k, name = nameOfKey(k), group = groupOfKey(k), count, suffix = '', caption = name, sub = '', badge = '', badgeCls = '', dim = false, act = 'open', extra = '', picked = false, gold = false, noRar = false }) {
+  const st = noRar ? null : RARITY_STARS[rarityOf(name)];
   return `<button class="inv-cell ${dim ? 'zero' : ''}" data-act="${act}" data-key="${esc(k)}" ${extra} title="${esc(name)}">
     <span class="inv ${picked ? 'picked' : ''} ${gold ? 'gold' : ''}">${st ? `<span class="rar" style="color:${st[1]}">${st[0]}</span>` : ''}${badge ? `<span class="tb ${badgeCls}">${esc(badge)}</span>` : ''}
       ${icon(name, 80, group, '')}<span class="count">${esc(count)}${suffix ? `<small>${esc(suffix)}</small>` : ''}</span></span>
