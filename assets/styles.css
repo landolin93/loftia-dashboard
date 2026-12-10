@@ -358,6 +358,12 @@ details.dish .ings { padding: 0 0 10px 44px; display: grid; grid-template-column
 .j-group-h { font-weight: 800; font-size: 13px; padding: 6px 0 2px; border-bottom: 1px dashed var(--line); }
 .j-move { display: block; margin-top: 2px; }
 .j-ctx { display: grid; gap: 8px; }
+.j-box { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); padding: 2px 3px 2px 2px; }
+.j-box button:first-child { border: 0; background: none; font: inherit; font-weight: 700; font-size: 13px; padding: 4px 8px; cursor: pointer; color: inherit; border-radius: 999px; }
+.j-box .x { border: 0; background: #F3E6D4; border-radius: 50%; width: 22px; height: 22px; font-size: 10px; cursor: pointer; }
+.j-box.on { border-color: var(--orange); background: var(--orange); }
+.j-box.on button:first-child { color: #fff; }
+.j-addbox { border-style: dashed; }
 .j-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: center; }
 .j-lbl { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .j-row .chip { display: inline-flex; align-items: center; gap: 5px; }
