@@ -383,7 +383,9 @@ async function remove(id) {
 
 // ───────── stats ─────────
 const sum = (a) => a.reduce((t, n) => t + n, 0);
-const flat = (a) => a.flatMap((e) => e.fragments || []);
+// Fragments that count in stats: for urbex runs only what came out of chests, for everything else all of it.
+const counted = (e) => (e.source === 'Urbex' ? chestsOf(e).flatMap((c) => c.fragments) : (e.fragments || []));
+const flat = (a) => a.flatMap(counted);
 const counts = (fr) => [1, 2, 3].map((r) => total(fr.filter((f) => f.rarity === r)));
 const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(0)}%` : '—');
 const ratio = (a, b) => (b ? (a / b).toFixed(1) : '—');
