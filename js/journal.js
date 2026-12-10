@@ -13,6 +13,23 @@ const ACTIVITIES = ['Daily Chest', 'Treasure Hunt', 'Adventure', 'Community Gard
 const AREAS = ['Residential', 'Office', 'Underground'];
 const ENERGY = [2, 5, 10];
 const EXTRAS = ['Dew', 'Skill Points', 'Mastery Points', 'Purple Keys', 'Golden Keys', 'Blooms'];
+// Treasure hunt: every object you collect gives 1 purple key, 1 golden key or some scrap bits.
+const HUNT = ['Objects collected', 'Purple Keys', 'Golden Keys', 'Scrap Bits'];
+const EXTRAS_FOR = { Adventure: EXTRAS, 'Treasure Hunt': HUNT };
+const ALL_EXTRAS = [...new Set([...EXTRAS, ...HUNT])];
+/** Treasure hunt totals: objects, keys, scrap objects and rates. */
+function huntSums(list) {
+  const g = (k) => list.reduce((t, x) => t + (Number(x[k]) || 0), 0);
+  const objects = g('Objects collected'), purple = g('Purple Keys'), gold = g('Golden Keys'), bits = g('Scrap Bits');
+  const scrapObjects = Math.max(0, objects - purple - gold);
+  return { objects, purple, gold, bits, scrapObjects, keys: purple + gold };
+}
+function huntLine(x) {
+  const h = huntSums([x]);
+  if (!h.objects) return 'Enter how many objects you collected to track your key rate.';
+  if (h.keys > h.objects) return `<span style="color:var(--berry)">That\u2019s ${h.keys} keys from ${h.objects} objects \u2013 each object gives one key at most.</span>`;
+  return `${h.keys} key${h.keys === 1 ? '' : 's'} from ${h.objects} objects (${Math.round((100 * h.keys) / h.objects)}%) \u00b7 ${h.scrapObjects} gave scrap bits`;
+}
 /** Older entries called purple keys "Chest Keys". */
 function fixEntry(e) {
   if (e && e.extras && 'Chest Keys' in e.extras) {
@@ -253,8 +270,9 @@ function drawDraft() {
     const grp = (title, list) => `<div class="j-group"><div class="j-group-h">${title} <span class="tiny muted">${A.plural(total(list.map(([f]) => f)), 'fragment')}</span></div>${list.map(([f, i]) => rowHtml(f, i)).join('') || '<div class="tiny muted" style="padding:6px 0">None yet</div>'}</div>`;
     rows = d.frags.length ? grp(`${EMOJI.Urbex} Found in the run`, run) + grp(`${EMOJI[d.chest]} From the ${d.chest} chest`, box) : '';
   } else rows = idx.map(([f, i]) => rowHtml(f, i)).join('');
-  const extras = d.source === 'Adventure' ? `<div class="j-extras">${EXTRAS.map((x) => `<label><span class="tiny muted">${x}</span><input id="j-x-${x.replace(/\s/g, '')}" data-x="${x}" class="j-extra" type="number" inputmode="numeric" min="0" value="${d.extras[x] || 0}"></label>`).join('')}</div>` : '';
-  const canSave = n > 0 || d.source === 'Urbex' || d.source === 'Adventure';
+  const xs = EXTRAS_FOR[d.source];
+  const extras = xs ? `<div class="j-extras-h tiny muted">${d.source === 'Treasure Hunt' ? 'Collected objects' : 'Adventure rewards'}</div><div class="j-extras">${xs.map((x) => `<label><span class="tiny muted">${x}</span><input id="j-x-${x.replace(/\s/g, '')}" data-x="${x}" class="j-extra" type="number" inputmode="numeric" min="0" value="${d.extras[x] || 0}"></label>`).join('')}</div>${d.source === 'Treasure Hunt' ? `<div class="tiny" id="j-hunt-sum" style="margin-top:6px">${huntLine(d.extras)}</div>` : ''}` : '';
+  const canSave = n > 0 || d.source === 'Urbex' || d.source === 'Adventure' || (d.source === 'Treasure Hunt' && Number(d.extras['Objects collected']) > 0);
   const last = J.last ? `<div class="tiny muted" style="margin-top:8px">Saved ${A.esc(J.last.label)}. <button class="linkish tiny" data-act="j-undo">Undo</button></div>` : '';
   el.innerHTML = `<div class="row-h" style="margin-bottom:8px"><h3 class="cardtitle">This reward</h3><span class="small muted">${A.plural(n, 'fragment')}</span></div>
     ${rows || `<div class="small muted">Nothing added yet.${d.source === 'Urbex' ? ' An urbex run with no fragments can still be saved – it counts toward your success rate.' : ''}</div>`}
@@ -293,12 +311,13 @@ async function save() {
     rarity: starsOf(f.name), name: f.name, qty: Math.round(f.qty),
     origin: perRowOrigin() ? (f.origin === 'Chest' ? 'Chest' : f.origin === 'Unknown' ? 'Unknown' : 'Direct') : d.chest === 'None' ? 'Direct' : d.chest === 'Mixed' ? 'Unknown' : 'Chest',
   }));
-  if (!frags.length && !['Urbex', 'Adventure'].includes(d.source)) return A.toast('Add a fragment first', '!');
+  if (!frags.length && !['Urbex', 'Adventure'].includes(d.source) && !(d.source === 'Treasure Hunt' && Number(d.extras['Objects collected']) > 0)) return A.toast('Add a fragment first', '!');
+  if (d.source === 'Treasure Hunt') { const h = huntSums([d.extras]); if (h.keys > h.objects && h.objects) return A.toast('More keys than objects collected \u2013 check the numbers', '!'); }
   const old = J.editing ? J.entries.find((e) => e.id === J.editing) : null;
   const e = { id: old ? old.id : `R${Date.now()}`, loc: d.loc, source: d.source, chest: chestChoices(d.source).includes(d.chest) ? d.chest : chestChoices(d.source)[0],
     category: hasChest(d) ? d.category : '', fragments: frags, date: old ? old.date : new Date().toISOString() };
   if (d.source === 'Urbex') { e.area = d.area; e.energy = d.energy; }
-  if (d.source === 'Adventure') e.extras = Object.fromEntries(EXTRAS.map((x) => [x, Math.max(0, Math.round(Number(d.extras[x]) || 0))]));
+  if (EXTRAS_FOR[d.source]) e.extras = Object.fromEntries(EXTRAS_FOR[d.source].map((x) => [x, Math.max(0, Math.round(Number(d.extras[x]) || 0))]));
   if (old && old.bag) e.bag = old.bag;
   const addBag = !old && J.addToBag && frags.length;
   if (addBag) e.bag = frags.map((f) => [keyOf(f.name), f.qty]);
@@ -383,14 +402,28 @@ function statsView() {
     ${u.length ? `<div class="card"><h3 class="cardtitle">Urbex</h3><div class="stats">${stat('Runs', u.length)}${stat('Energy', en)}${stat('Per energy', ratio(total(uf), en), 'fragments')}${stat('Found something', pct(u.filter((e) => total(e.fragments || []) > 0).length, u.length))}</div>
       ${table(['Area', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], AREAS.map((a) => ur(a, u.filter((e) => e.area === a))).filter((r) => r[1]))}
       ${table(['Energy', 'Runs', 'Energy', 'Fragments', 'Chest', 'Found', 'Per energy'], ENERGY.map((x) => ur(`⚡${x}`, u.filter((e) => e.energy === x))).filter((r) => r[1]))}</div>` : ''}
+    ${huntCard(all)}
     ${adv.length ? `<div class="card"><h3 class="cardtitle">Adventures</h3>${table(['Reward', 'Total', 'Per adventure'], [['Fragments', total(flat(adv)), ratio(total(flat(adv)), adv.length)], ...EXTRAS.map((x) => { const v = sum(adv.map((e) => e.extras?.[x] || 0)); return [x, v, ratio(v, adv.length)]; })])}</div>` : ''}`;
+}
+function huntCard(all) {
+  const hunts = all.filter((e) => e.source === 'Treasure Hunt' && Number(e.extras?.['Objects collected']) > 0);
+  if (!hunts.length) return '';
+  const h = huntSums(hunts.map((e) => e.extras));
+  const row = (label, es) => { const x = huntSums(es.map((e) => e.extras)); return [A.esc(label), es.length, x.objects, pct(x.keys, x.objects), pct(x.purple, x.objects), pct(x.gold, x.objects), ratio(x.bits, x.scrapObjects)]; };
+  return `<div class="card"><h3 class="cardtitle">Treasure hunts</h3>
+    <div class="stats">${stat('Key rate', pct(h.keys, h.objects), `${h.keys} keys from ${h.objects} objects`)}${stat('Objects per hunt', ratio(h.objects, hunts.length), `${A.plural(hunts.length, 'hunt')}`)}${stat('Scrap bits', A.fmt(h.bits), `${ratio(h.bits, h.scrapObjects)} per scrap object`)}${stat('Keys per hunt', ratio(h.keys, hunts.length))}</div>
+    <div class="j-bar-row"><div class="row-h"><b class="small">What each object gave</b><span class="tiny muted">${A.plural(h.objects, 'object')}</span></div>
+      <div class="j-bar">${[['k1', h.purple, 'Purple key'], ['k2', h.gold, 'Golden key'], ['k3', h.scrapObjects, 'Scrap bits']].map(([c, v]) => (v ? `<span class="${c}" style="width:${(100 * v) / h.objects}%">${(100 * v) / h.objects >= 10 ? pct(v, h.objects) : ''}</span>` : '')).join('')}</div>
+      <div class="j-legend tiny"><span class="k1"></span>${EMOJI.Purple} Purple key ${pct(h.purple, h.objects)} <span class="k2"></span>${EMOJI.Gold} Golden key ${pct(h.gold, h.objects)} <span class="k3"></span>Scrap bits ${pct(h.scrapObjects, h.objects)}</div></div>
+    ${table(['Location', 'Hunts', 'Objects', 'Keys', 'Purple', 'Golden', 'Bits / scrap'], Object.keys(SOURCES).map((l) => row(l, hunts.filter((e) => e.loc === l))).filter((r) => r[1]))}
+    <p class="tiny muted">Each object gives one purple key, one golden key or some scrap bits. Hunts logged without an object count aren\u2019t included.</p></div>`;
 }
 function historyView() {
   if (!J.entries.length) return '<div class="card empty-card"><b>No entries yet</b><p class="small muted">Log a reward, or import your old journal (Import, top right).</p></div>';
   return [...J.entries].reverse().map((e) => {
     const when = e.date ? new Date(e.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Imported';
     const tags = [e.chest !== 'None' ? `${e.chest} chest${e.category ? ` · ${A.esc(e.category)}` : ''}` : '', e.area || '', e.energy ? `⚡${e.energy}` : '',
-      ...(e.extras ? EXTRAS.filter((x) => e.extras[x]).map((x) => `${e.extras[x]} ${x}`) : [])].filter(Boolean);
+      ...(e.extras ? (EXTRAS_FOR[e.source] || ALL_EXTRAS).filter((x) => e.extras[x]).map((x) => `${e.extras[x]} ${x === 'Objects collected' ? 'objects' : x}`) : [])].filter(Boolean);
     return `<div class="card j-entry"><div class="row-h"><b>${A.esc(e.source)} · ${A.esc(e.loc)}</b><span class="tiny muted">${A.esc(when)}</span>
         <span class="j-acts"><button class="btn small" data-act="j-edit" data-v="${A.esc(e.id)}">Edit</button><button class="btn small" data-act="j-remove" data-v="${A.esc(e.id)}">Delete</button></span></div>
       ${tags.length ? `<div class="chips" style="margin:6px 0">${tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
@@ -436,8 +469,8 @@ async function exportMenu() {
   const csv = await A.confirmBox('Export the journal', 'JSON can be imported again later (here or in your old journal). CSV opens in Excel or Google Sheets.', 'CSV', 'JSON');
   const day = new Date().toISOString().slice(0, 10);
   if (!csv) return download(`loftia-journal-${day}.json`, JSON.stringify({ version: 1, entries: J.entries.map(({ bag, ...e }) => e) }, null, 2), 'application/json');
-  const rows = [['ID', 'Date', 'Location', 'Source', 'Chest', 'Category', 'Area', 'Energy', 'Rarity', 'Fragment', 'Quantity', 'Origin', ...EXTRAS]];
-  for (const e of J.entries) (e.fragments.length ? e.fragments : [{}]).forEach((x, i) => rows.push([e.id, e.date, e.loc, e.source, e.chest, e.category, e.area, i === 0 ? e.energy : '', x.rarity, x.name, x.qty, x.origin, ...EXTRAS.map((k) => (i === 0 ? e.extras?.[k] : ''))]));
+  const rows = [['ID', 'Date', 'Location', 'Source', 'Chest', 'Category', 'Area', 'Energy', 'Rarity', 'Fragment', 'Quantity', 'Origin', ...ALL_EXTRAS]];
+  for (const e of J.entries) (e.fragments.length ? e.fragments : [{}]).forEach((x, i) => rows.push([e.id, e.date, e.loc, e.source, e.chest, e.category, e.area, i === 0 ? e.energy : '', x.rarity, x.name, x.qty, x.origin, ...ALL_EXTRAS.map((k) => (i === 0 ? e.extras?.[k] : ''))]));
   download(`loftia-journal-${day}.csv`, rows.map((r) => r.map((x) => `"${String(x ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n'), 'text/csv');
 }
 
@@ -480,7 +513,13 @@ export function input(e) {
   const t = e.target;
   if (t.id === 'j-q') { J.q = t.value; drawResults(); return true; }
   if (t.id === 'j-category') { J.draft.category = t.value; return true; }
-  if (t.classList?.contains('j-extra')) { J.draft.extras[t.dataset.x] = Number(t.value) || 0; return true; }
+  if (t.classList?.contains('j-extra')) {
+    J.draft.extras[t.dataset.x] = Number(t.value) || 0;
+    const sumEl = document.getElementById('j-hunt-sum'); if (sumEl) sumEl.innerHTML = huntLine(J.draft.extras);
+    const btn = document.querySelector('[data-act="j-save"]');
+    if (btn && J.draft.source === 'Treasure Hunt' && !J.draft.frags.length) btn.disabled = !(Number(J.draft.extras['Objects collected']) > 0);
+    return true;
+  }
   if (t.classList?.contains('j-qty')) { const f = J.draft.frags[Number(t.dataset.i)]; if (f) f.qty = Math.max(0, Math.round(Number(t.value) || 0)); return true; }
   return false;
 }
