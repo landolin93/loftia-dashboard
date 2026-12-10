@@ -6,6 +6,7 @@ import {
   rangeText, readInventoryCSV, toCSV, readBackupJSON, makeBackupJSON,
 } from './logic.js';
 import { BIN_INFO, EFFORTS, RECIPE_BOOK } from './gamedata.js';
+import * as journal from './journal.js';
 
 // ───────── small helpers ─────────
 const root = document.getElementById('root');
@@ -25,13 +26,15 @@ const CAT_TAG = { Materials: '', Crops: 'green', Foods: 'orange', Fishes: 'blue'
 const RARITY_TAG = { Common: '', Uncommon: 'green', Rare: 'blue', 'Very rare': 'lav', Personal: 'personal', Premium: 'premium', Epic: 'lav', Legendary: 'orange' };
 const RARITY_STARS = { Personal: ['\u{1F512}', '#9C6B3C'], Premium: ['\u{1F512}', '#B58A1B'], Uncommon: ['\u2605', '#5BC8D8'], Rare: ['\u2605\u2605', '#5BC8D8'], 'Very rare': ['\u2605\u2605', '#F2B632'], Epic: ['\u2605\u2605', '#F2B632'], Legendary: ['\u2605\u2605\u2605', '#F2B632'] };
 const TABS = [['Home', 'Spotless Game Guy'], ['Items', 'Gears'], ['Tasks', "Used Gone Fishin'"], ['Bins', 'Carrot Cake'], ['More', 'Used Rubber Duck']];
-const MORE_PAGES = ['Grab bins', 'Clothing progress', 'Shopping List', 'Floating Village', 'Global Village', 'Museum', 'Cooking Ingredients', 'All Items', 'Daily Schedule', 'Recipes'];
+const MORE_PAGES = ['Drop journal', 'Grab bins', 'Clothing progress', 'Shopping List', 'Floating Village', 'Global Village', 'Museum', 'Cooking Ingredients', 'All Items', 'Daily Schedule', 'Recipes'];
 const PAGE_ICONS = {
+  'Drop journal': 'Explorer Hat',
   'Grab bins': 'Golden Chest Key', 'Clothing progress': 'Explorer Hat', 'Shopping List': 'Golden Chest Key', 'All Items': 'Used Rubber Duck', 'Floating Village': 'Rainbow Trout', 'Global Village': 'Potato Soup',
   Museum: 'Used Boombox', 'Cooking Ingredients': 'Carrot', 'Daily Schedule': 'Fried Eggs', Recipes: 'Cooking Station',
 };
 const TITLES = { Home: 'Dashboard', Items: 'My items', Tasks: 'Task list', Bins: 'Contribution bins', More: 'More' };
 const SUBTITLES = {
+  'Drop journal': 'Log what chests, hunts, adventures and urbex runs give you',
   Home: 'Your event week at a glance', Items: 'Find an item, then tap it to add, set, make or recycle',
   Tasks: 'Where to go next for fish and artifacts, most urgent first', Bins: 'Mark a bin done to take its items out of your bag',
   More: 'Lists, planning and settings',
@@ -241,10 +244,11 @@ function updatedText() {
   return `Requests updated ${shortDate(day)}`;
 }
 function renderView() {
-  const views = { Home: viewHome, Items: viewItems, Tasks: viewTasks, Bins: viewBins, More: viewMore, 'Daily Schedule': viewSchedule, Recipes: viewRecipes, 'Clothing progress': viewClothingProgress, 'Grab bins': viewGrabBins };
+  const views = { Home: viewHome, Items: viewItems, Tasks: viewTasks, Bins: viewBins, More: viewMore, 'Daily Schedule': viewSchedule, Recipes: viewRecipes, 'Clothing progress': viewClothingProgress, 'Grab bins': viewGrabBins, 'Drop journal': journal.view };
   $('#view').innerHTML = (views[S.view] || viewList)();
   if (S.view === 'Items') fillItems();
   if (LIST_VIEWS.includes(S.view)) fillList();
+  if (S.view === 'Drop journal') journal.mount();
 }
 function go(v) { S.view = v; S.ui.search = ''; persist(); render(); scrollTo(0, 0); }
 
@@ -308,6 +312,7 @@ function viewHome() {
       ${t ? `<div class="task-where">${esc(taskTitle(t))} \u2013 ${esc(taskSub(t))}</div><div class="inv-grid sm">${t.items.slice(0, 8).map((e) => taskTile(e)).join('')}</div>`
       : '<div class="muted small">Nothing left to collect \u2013 every open bin has its fish and artifacts covered.</div>'}</div>
     ${clothingProgressHTML(6)}
+    <button class="card j-home" data-act="go" data-v="Drop journal">${tileIcon('Explorer Hat', 40, 'Wardrobe')}<span><b>Log a drop</b><span class="tiny muted" style="display:block">Chest, treasure hunt, adventure or urbex – type what you found</span></span><b style="margin-left:auto;color:var(--orange-dk)">＋</b></button>
     <div class="card"><h3 class="cardtitle">Progress by village</h3><div class="villages">${villages}</div></div>`;
 }
 
@@ -1430,12 +1435,14 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.closest('.overlay')) return;
   if (el.dataset.act === 'send') e.preventDefault();
+  if (el.dataset.act.startsWith('j-')) { journal.act(el.dataset.act, el.dataset, el); return; }
   ACT[el.dataset.act]?.(el.dataset, el, e);
 });
 root.addEventListener('submit', (e) => { if (e.target.id === 'signin-form') { e.preventDefault(); signIn(); } });
 const onListSearch = debounce(() => fillList(), 120);
 const onItemsSearch = debounce(() => fillItems(), 120);
 root.addEventListener('change', (e) => {
+  if (journal.change(e)) return;
   const id = e.target.id, v = e.target.value;
   if (id === 'items-rarity') { S.ui.items.rarity = v; persist(); fillItems(); }
   if (id === 'items-sub') { S.ui.items.sub = v; persist(); fillItems(); }
@@ -1445,10 +1452,12 @@ root.addEventListener('change', (e) => {
   if (id === 'rec-sort') { S.ui.recSort = v; persist(); renderView(); }
 });
 root.addEventListener('input', (e) => {
+  if (journal.input(e)) return;
   if (e.target.id === 'list-search') { S.ui.search = e.target.value; onListSearch(); }
   if (e.target.id === 'items-search') { S.ui.items.search = e.target.value; onItemsSearch(); }
 });
 document.addEventListener('keydown', (e) => {
+  if (journal.key(e)) return;
   if (e.target.id === 'sh-qty' && e.key === 'Enter') { e.preventDefault(); sheetSave(e.shiftKey || !!$('[data-act="sheet-save-next"]') && e.shiftKey); return; }
   if (S.sheet && !document.querySelector('.overlay') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '') && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); sheetStep(e.key === 'ArrowRight' ? 1 : -1); return; }
   if ((e.target.id === 'items-search' || e.target.id === 'list-search') && e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input', { bubbles: true })); return; }
@@ -1461,6 +1470,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ───────── start ─────────
+journal.init({ S, db, esc, fmt, plural, icon, tile, toast, confirmBox, infoBox, setCounts, refresh: () => refresh() });
 async function start() {
   if (location.hash.startsWith('#grab=')) takeGrab();   // keep grabbed bins safe until you're signed in
   if (!db.configured) { render(); return; }
