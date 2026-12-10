@@ -347,6 +347,16 @@ details.dish .ings { padding: 0 0 10px 44px; display: grid; grid-template-column
 
 /* ───────── drop journal ───────── */
 .j-io { display: flex; gap: 6px; margin-left: auto; }
+.j-wrap .card { margin-bottom: 12px; }
+.j-wrap > #j-root > .stats { margin-bottom: 12px; }
+.j-wrap .card .stats { margin: 10px 0 4px; gap: 8px; }
+.j-wrap .card .stat { margin-bottom: 0; box-shadow: none; background: #FFF8EE; }
+.j-em { margin-right: 5px; font-size: 15px; line-height: 1; }
+.j-bucket { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.j-bucket .seg { margin: 0; }
+.j-group { margin-bottom: 6px; }
+.j-group-h { font-weight: 800; font-size: 13px; padding: 6px 0 2px; border-bottom: 1px dashed var(--line); }
+.j-move { display: block; margin-top: 2px; }
 .j-ctx { display: grid; gap: 8px; }
 .j-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: center; }
 .j-lbl { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
