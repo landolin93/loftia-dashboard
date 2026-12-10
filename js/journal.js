@@ -12,7 +12,15 @@ const SOURCES = {
 const ACTIVITIES = ['Daily Chest', 'Treasure Hunt', 'Adventure', 'Community Garden', 'Urbex'];
 const AREAS = ['Residential', 'Office', 'Underground'];
 const ENERGY = [2, 5, 10];
-const EXTRAS = ['Dew', 'Skill Points', 'Chest Keys', 'Blooms'];
+const EXTRAS = ['Dew', 'Skill Points', 'Mastery Points', 'Purple Keys', 'Golden Keys', 'Blooms'];
+/** Older entries called purple keys "Chest Keys". */
+function fixEntry(e) {
+  if (e && e.extras && 'Chest Keys' in e.extras) {
+    e.extras['Purple Keys'] = (e.extras['Purple Keys'] || 0) + (Number(e.extras['Chest Keys']) || 0);
+    delete e.extras['Chest Keys'];
+  }
+  return e;
+}
 const EMOJI = {
   'Loftia City': '\ud83c\udfd9\ufe0f', 'Hanging Gardens': '\ud83c\udf3f', Gridfall: '\ud83c\udfda\ufe0f', 'Home Neighborhood': '\ud83c\udfe1',
   'Daily Chest': '\ud83c\udf81', 'Treasure Hunt': '\ud83d\uddfa\ufe0f', Adventure: '\ud83e\udded', 'Community Garden': '\ud83c\udf3b', Urbex: '\ud83d\udd26',
@@ -82,18 +90,18 @@ async function load() {
     try {
       const rows = await rest('drop_journal?select=entry&order=created_at.asc');
       J.remote = true;
-      J.entries = (rows || []).map((r) => r.entry);
+      J.entries = (rows || []).map((r) => fixEntry(r.entry));
       const have = new Set(J.entries.map((e) => e.id));
       const unsynced = local.filter((e) => !have.has(e.id));
       if (unsynced.length) {   // entries saved while the table didn't exist yet
         await rest('drop_journal', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(unsynced.map((e) => ({ id: e.id, entry: e }))) });
-        J.entries.push(...unsynced);
+        J.entries.push(...unsynced.map(fixEntry));
         A.toast(`Synced ${unsynced.length} journal entries to your account`);
       }
       try { localStorage.removeItem(LOCAL_KEY); } catch { /* ignore */ }
     } catch (e) {
       J.remote = false;
-      J.entries = local;
+      J.entries = local.map(fixEntry);
       if (!missingTable(e)) A.toast('Couldn’t reach the journal – showing what’s saved in this browser', '!');
     }
     J.entries.sort(byDate);
@@ -408,7 +416,7 @@ async function importFile(ev) {
     const fresh = good.filter((e) => !have.has(e.id));
     if (!fresh.length) return A.infoBox('Nothing new', `All ${good.length} entries in ${file.name} are already in your journal.${bad ? ` ${bad} couldn’t be read.` : ''}`);
     if (!(await A.confirmBox('Import journal entries?', `${fresh.length} new entries from ${file.name}${good.length - fresh.length ? ` (${good.length - fresh.length} already here)` : ''}${bad ? `\n${bad} entries couldn’t be read and are skipped.` : ''}\n\nYour bag isn’t changed – these are added to the journal only.`, 'Import'))) return;
-    for (const e of fresh) { e.date = e.date || ''; J.entries.push(e); }
+    for (const e of fresh) { e.date = e.date || ''; J.entries.push(fixEntry(e)); }
     J.entries.sort(byDate);
     if (J.remote) {
       try { await rest('drop_journal', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(fresh.map((e) => ({ id: e.id, entry: e }))) }); }
