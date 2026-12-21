@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T04:02:39+00:00",
+ "generated_at": "2026-12-21T17:12:20+00:00",
  "spots": {
   "abandoned-car": {
    "name": "Abandoned Car",
@@ -1361,6 +1361,7 @@
  "failed": [
   "battery-totem-repairable",
   "bench-repairable",
+  "holiday-chest",
   "launch-pad-repairable",
   "zipline-repairable"
  ],
@@ -3944,6 +3945,63 @@
   "knight-boots-piece": {
    "golden-treasure-chest": "golden-treasure-chest-th-chest-playerhouse-golden",
    "treasure-chest-shoes": "treasure-chest-shoes-th-chest-playerhouse-shoes"
+  },
+  "cozy-beanie-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "cozy-shoes-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "cozy-pants-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "cozy-puffer-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snow-angel-skirt-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snow-angel-earmuffs-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snow-angel-coat-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snow-angel-boots-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "nutcracker-hat-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "nutcracker-jacket-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "nutcracker-trousers-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "nutcracker-boots-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "fawn-hood-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "fawn-poncho-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "fawn-skirt-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "fawn-boots-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snowpal-onesie-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snowpal-hood-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
+  },
+  "snowpal-boots-piece": {
+   "holiday-chest": "holiday-chest-th-chest-event-holidays"
   }
  }
 }
