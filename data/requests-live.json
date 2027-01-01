@@ -1,21 +1,7 @@
 {
- "generated_at": "2027-01-01T01:28:11+00:00",
+ "generated_at": "2027-01-01T12:57:17+00:00",
  "today": "2027-01-01",
  "schedule": [
-  {
-   "date": "2026-12-31",
-   "group": "Floating Village",
-   "bin": "Floating Village Lv.1",
-   "name": "Sunflower Sea Star",
-   "quantity": 2
-  },
-  {
-   "date": "2026-12-31",
-   "group": "Floating Village",
-   "bin": "Floating Village Lv.1",
-   "name": "Allis Shad",
-   "quantity": 5
-  },
   {
    "date": "2027-01-01",
    "group": "Floating Village",
@@ -101,18 +87,18 @@
    "quantity": 4
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Floating Village",
-   "bin": "Floating Village Lv.2",
-   "name": "Moapa Dace",
+   "bin": "Floating Village Lv.1",
+   "name": "Atlantic Sturgeon",
    "quantity": 3
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Floating Village",
-   "bin": "Floating Village Lv.2",
-   "name": "Leafy Sea Dragon",
-   "quantity": 2
+   "bin": "Floating Village Lv.1",
+   "name": "Atlantic Salmon",
+   "quantity": 4
   },
   {
    "date": "2027-01-01",
@@ -199,18 +185,18 @@
    "quantity": 3
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Floating Village",
-   "bin": "Floating Village Lv.3",
-   "name": "Haditha Cavefish",
+   "bin": "Floating Village Lv.2",
+   "name": "Spring Pygmy Sunfish",
    "quantity": 3
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Floating Village",
-   "bin": "Floating Village Lv.3",
-   "name": "Blind Cave Brotula",
-   "quantity": 2
+   "bin": "Floating Village Lv.2",
+   "name": "Red Handfish",
+   "quantity": 3
   },
   {
    "date": "2027-01-01",
@@ -297,18 +283,18 @@
    "quantity": 2
   },
   {
-   "date": "2026-12-31",
-   "group": "Global Village",
-   "bin": "Global Village Lv.1",
-   "name": "Creamy Summer Soup",
-   "quantity": 1
+   "date": "2027-01-07",
+   "group": "Floating Village",
+   "bin": "Floating Village Lv.3",
+   "name": "Blind Cave Eel",
+   "quantity": 3
   },
   {
-   "date": "2026-12-31",
-   "group": "Global Village",
-   "bin": "Global Village Lv.1",
-   "name": "Fries",
-   "quantity": 1
+   "date": "2027-01-07",
+   "group": "Floating Village",
+   "bin": "Floating Village Lv.3",
+   "name": "Texas Blind Salamander",
+   "quantity": 3
   },
   {
    "date": "2027-01-01",
@@ -395,17 +381,17 @@
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Global Village",
-   "bin": "Global Village Lv.2",
-   "name": "Eggplant Tagine",
+   "bin": "Global Village Lv.1",
+   "name": "Creamy Summer Soup",
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Global Village",
-   "bin": "Global Village Lv.2",
-   "name": "Ratatouille",
+   "bin": "Global Village Lv.1",
+   "name": "Fries",
    "quantity": 1
   },
   {
@@ -493,17 +479,17 @@
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Global Village",
-   "bin": "Global Village Lv.3",
-   "name": "Tomato Basil Soup",
+   "bin": "Global Village Lv.2",
+   "name": "Chocolate Porridge",
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Global Village",
-   "bin": "Global Village Lv.3",
-   "name": "Winter Soup",
+   "bin": "Global Village Lv.2",
+   "name": "Croissant",
    "quantity": 1
   },
   {
@@ -591,17 +577,17 @@
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
-   "group": "Museum",
-   "bin": "Museum Lv.1",
-   "name": "Used Ring Toss",
-   "quantity": 2
+   "date": "2027-01-07",
+   "group": "Global Village",
+   "bin": "Global Village Lv.3",
+   "name": "Summer Salad",
+   "quantity": 1
   },
   {
-   "date": "2026-12-31",
-   "group": "Museum",
-   "bin": "Museum Lv.1",
-   "name": "Spotless Puzzle Cube",
+   "date": "2027-01-07",
+   "group": "Global Village",
+   "bin": "Global Village Lv.3",
+   "name": "Rice Pudding",
    "quantity": 1
   },
   {
@@ -689,18 +675,18 @@
    "quantity": 2
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Museum",
-   "bin": "Museum Lv.2",
-   "name": "Spotless Rubber Duck",
+   "bin": "Museum Lv.1",
+   "name": "Used Lava Lamp",
    "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Museum",
-   "bin": "Museum Lv.2",
-   "name": "Used Ruby Doll",
-   "quantity": 3
+   "bin": "Museum Lv.1",
+   "name": "Used Gone Fishin'",
+   "quantity": 2
   },
   {
    "date": "2027-01-01",
@@ -787,17 +773,17 @@
    "quantity": 2
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Museum",
-   "bin": "Museum Lv.3",
-   "name": "Used Techshot",
-   "quantity": 2
+   "bin": "Museum Lv.2",
+   "name": "Spotless Pet Pal",
+   "quantity": 1
   },
   {
-   "date": "2026-12-31",
+   "date": "2027-01-07",
    "group": "Museum",
-   "bin": "Museum Lv.3",
-   "name": "Used Blockia 3310",
+   "bin": "Museum Lv.2",
+   "name": "Used Ruby Doll",
    "quantity": 3
   },
   {
@@ -882,6 +868,20 @@
    "group": "Museum",
    "bin": "Museum Lv.3",
    "name": "Used Walkboy",
+   "quantity": 4
+  },
+  {
+   "date": "2027-01-07",
+   "group": "Museum",
+   "bin": "Museum Lv.3",
+   "name": "Used Techshot",
+   "quantity": 2
+  },
+  {
+   "date": "2027-01-07",
+   "group": "Museum",
+   "bin": "Museum Lv.3",
+   "name": "Used Boombox",
    "quantity": 4
   }
  ],
